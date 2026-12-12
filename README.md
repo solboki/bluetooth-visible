@@ -31,3 +31,7 @@ This copies the script to `/usr/local/bin/bluetooth-visible`, installs
 
 The phone stays visible to any device scanning nearby. Pairing still needs
 your confirmation.
+
+## License
+
+[0BSD](LICENSE): use, copy, modify and distribute freely, no conditions.
