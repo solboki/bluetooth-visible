@@ -1,0 +1,40 @@
+#!/bin/sh
+# Keep the Bluetooth adapter discoverable ("Visibility: On" in Settings).
+#
+# Sailfish OS comes back with visibility off after a reboot. This watcher
+# turns it on, without timeout, each time an adapter appears or is powered
+# on. It does not react to a manual "Off" in Settings: that choice holds
+# until the next Bluetooth power cycle or reboot.
+
+BUS=org.bluez
+IFACE=org.bluez.Adapter1
+
+prop() {
+    busctl --system get-property "$BUS" "$1" "$IFACE" "$2" 2>/dev/null
+}
+
+make_visible() {
+    for path in $(busctl --system tree --list "$BUS" 2>/dev/null \
+                  | grep -E '^/org/bluez/hci[0-9]+$'); do
+        [ "$(prop "$path" Powered)" = "b true" ] || continue
+        [ "$(prop "$path" Discoverable)" = "b true" ] && continue
+        busctl --system set-property "$BUS" "$path" "$IFACE" DiscoverableTimeout u 0
+        if busctl --system set-property "$BUS" "$path" "$IFACE" Discoverable b true; then
+            echo "$path: visibility turned on"
+        else
+            echo "$path: could not turn visibility on" >&2
+        fi
+    done
+}
+
+make_visible
+
+gdbus monitor --system --dest "$BUS" | while read -r line; do
+    case "$line" in
+        *InterfacesAdded*"'$IFACE'"*|*PropertiesChanged*"'$IFACE'"*"'Powered': <true>"*)
+            # Let bluetoothd finish bringing the adapter up.
+            sleep 2
+            make_visible
+            ;;
+    esac
+done

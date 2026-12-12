@@ -1,0 +1,11 @@
+[Unit]
+Description=Keep Bluetooth visibility on
+After=bluetooth.service dbus.service
+
+[Service]
+ExecStart=/usr/local/bin/bluetooth-visible
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
